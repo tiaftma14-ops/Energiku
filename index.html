@@ -281,7 +281,7 @@ nav button{padding:8px 13px}
 
 <script>
 const $=id=>document.getElementById(id);
-let ac=null,mt=null,mi=0,best=[0,0,0,0,0],cur=0;
+let ac=null,mt=null,mi=0,best=[0,0,0,0,0],done=[0,0,0,0,0];
 function A(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C()}if(ac.state==='suspended')ac.resume();return ac}
 function tone(f,d,type,vol,at){const c=A();if(!c)return;const t=c.currentTime+(at||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)}
 function sfx(ok){ok?[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.15,i*.09)):[220,165].forEach((f,i)=>tone(f,.3,'sawtooth',.08,i*.15))}
@@ -312,10 +312,10 @@ function show(k){
   $('grid').appendChild(b)})}
 $('t1').onclick=()=>show('t1');$('t2').onclick=()=>show('t2');show('t1');
 const PG=[['home','nh'],['tut','nt'],['drill','nd'],['sim','ns'],['game','ng'],['eval','ne'],['about','na']];
-function page(p){const ix={tut:0,drill:1,sim:2,game:3,eval:4};if(p in ix&&ix[p]>cur){toast('🔒 Selesaikan pulau sebelumnya di peta dulu ya!');p='home';tomap()}PG.forEach(([v,b])=>{$(v).classList.toggle('on',p===v);$(b).classList.toggle('act',p===v)});scrollTo({top:0,behavior:'smooth'})}
+function page(p){PG.forEach(([v,b])=>{$(v).classList.toggle('on',p===v);$(b).classList.toggle('act',p===v)});scrollTo({top:0,behavior:'smooth'})}
 PG.forEach(([v,b])=>$(b).onclick=()=>page(v));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>page(b.dataset.go));$('na').onclick=()=>page('about');
 function login(){const u=$('u').value.trim();if(!u){$('err').textContent='Tulis namamu dulu ya 🌸';return}
- music(true);cur=0;best=[0,0,0,0,0];tally();sd[1]=sd[2]=sd[3]=0;sdFin=0;fuel=12;ph='fill';mapRender();$('err').textContent='';$('nm').textContent=u;$('login').classList.remove('on');$('app').classList.add('on');page('home')}
+ music(true);done=[0,0,0,0,0];best=[0,0,0,0,0];tally();sd[1]=sd[2]=sd[3]=0;sdFin=0;fuel=12;ph='fill';mapRender();$('err').textContent='';$('nm').textContent=u;$('login').classList.remove('on');$('app').classList.add('on');page('home')}
 $('go').onclick=login;$('u').onkeydown=e=>{if(e.key==='Enter')login()};
 $('no').onclick=()=>{music(false);$('app').classList.remove('on');$('login').classList.add('on');$('u').value='';scrollTo(0,0)};
 
@@ -400,16 +400,17 @@ function flip(b,c){if(ml||b.classList.contains('up'))return;b.classList.add('up'
 $('mr').onclick=mstart;mstart();
 document.addEventListener('pointerdown',e=>{const p=document.createElement('span');p.className='st';p.textContent='✨';p.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;font-size:18px';p.style.setProperty('--dx',(Math.random()*50-25)+'px');p.style.setProperty('--dy','-45px');document.body.appendChild(p);setTimeout(()=>p.remove(),1000)});
 const ST=[['📖','Tutorial'],['✏️','Practice & Drill'],['🔬','Simulasi'],['🎮','Game'],['📝','Evaluasi']],SP=[[14,82],[32,52],[50,78],[68,46],[86,20]];
-function mapRender(){document.querySelectorAll('.stn').forEach((b,i)=>{b.classList.toggle('done',i<cur);b.classList.toggle('lock',i>cur);b.classList.toggle('now',i===cur);b.querySelector('span').textContent=i<cur?'✅':i>cur?'🔒':ST[i][0]});
- ['nt','nd','ns','ng','ne'].forEach((id,i)=>$(id).querySelector('span').textContent=i>cur?'🔒':ST[i][0]);
- const k=Math.min(cur,4),a=$('av');a.style.left=SP[k][0]+'%';a.style.top=(SP[k][1]-17)+'%';a.textContent=cur>=5?'🏆':'👧';
- $('mapnote').innerHTML=cur>=5?'🏆 <b>Semua pulau selesai! Kamu Pahlawan Energi!</b> Ketuk pulau mana saja untuk bermain lagi.':'Selesaikan pulau satu per satu. Selanjutnya: <b>'+ST[cur][0]+' '+ST[cur][1]+'</b>'}
+function mapRender(){const nx=done.indexOf(0),all=nx<0;
+ document.querySelectorAll('.stn').forEach((b,i)=>{b.classList.toggle('done',!!done[i]);b.classList.remove('lock');b.classList.toggle('now',i===nx);b.querySelector('span').textContent=done[i]?'✅':ST[i][0]});
+ ['nt','nd','ns','ng','ne'].forEach((id,i)=>$(id).querySelector('span').textContent=ST[i][0]);
+ const k=all?4:nx,a=$('av');a.style.left=SP[k][0]+'%';a.style.top=(SP[k][1]-17)+'%';a.textContent=all?'🏆':'👧';
+ $('mapnote').innerHTML=all?'🏆 <b>Semua pulau selesai! Kamu Pahlawan Energi!</b> Ketuk pulau mana saja untuk bermain lagi.':'Ketuk pulau mana saja untuk belajar atau mencoba lagi. Pulau yang selesai ditandai ✅. Saran berikutnya: <b>'+ST[nx][0]+' '+ST[nx][1]+'</b>'}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2300)}
 function tomap(){setTimeout(()=>$('mapc').scrollIntoView({behavior:'smooth',block:'center'}),250)}
-function finish(k,n){if(k>cur)return;n=n||3;const first=k===cur;if(first)cur++;
+function finish(k,n){n=n||3;const first=!done[k];if(first)done[k]=1;const cnt=done.filter(Boolean).length;
  const gain=Math.max(0,n-best[k]);best[k]=Math.max(best[k],n);tally();
  $('pt').textContent=first?'Hebat! Pulau '+ST[k][1]+' selesai! 🎉':'Bagus! Kamu sudah menyelesaikan ini 🎉';
- $('pm').textContent=(first?(cur>=5?'Semua pulau selesai! Kamu Pahlawan Energi 🏆 ':'Kembali ke peta dan lanjut ke pulau berikutnya! '):'')+'Kamu mendapat '+n+' bintang'+(gain?' (+'+gain+' ke totalmu).':'. Bintang terbaikmu di sini: '+best[k]+'.');
+ $('pm').textContent=(first?(cnt>=5?'Semua pulau selesai! Kamu Pahlawan Energi 🏆 ':'Kembali ke peta dan pilih pulau berikutnya! '):'')+'Kamu mendapat '+n+' bintang'+(gain?' (+'+gain+' ke totalmu).':'. Bintang terbaikmu di sini: '+best[k]+'.');
  $('pst').innerHTML=sbar(n);$('pop').classList.add('on');sfx(true);
  for(let i=0;i<n;i++)setTimeout(()=>star($('pst')),i*250);
  setTimeout(()=>{$('pop').classList.remove('on');page('home');mapRender();tomap()},2800)}
